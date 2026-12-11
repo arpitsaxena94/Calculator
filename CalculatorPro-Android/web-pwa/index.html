@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calculator Pro"><title>Calculator Pro</title>
+<style>
+:root{--bg:#edf1f8;--panel:#fff;--screen:#f5f7fb;--key:#eef2f8;--key2:#e1e8f2;--text:#172238;--muted:#77849a;--line:#e3e9f2;--accent:#5868e8;--soft:#e9ecff;--good:#168b69;--shadow:0 24px 70px #1b31501c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px;display:grid;place-items:center;background:radial-gradient(circle at 10% 8%,#dce6ff 0,transparent 32%),radial-gradient(circle at 90% 90%,#e9ddff 0,transparent 30%),var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);transition:.2s}
+body.dark{--bg:#0a1020;--panel:#141e31;--screen:#0d172a;--key:#202c43;--key2:#2d3b57;--text:#edf2ff;--muted:#95a3bd;--line:#2a3850;--accent:#929cff;--soft:#293052;--good:#4dd4aa;--shadow:0 25px 75px #0008;background:radial-gradient(circle at 10% 8%,#1b2d57 0,transparent 32%),radial-gradient(circle at 90% 90%,#30204f 0,transparent 30%),var(--bg)}
+.app{width:min(100%,590px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:21px;box-shadow:var(--shadow)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.brand{font-size:13px;font-weight:900;letter-spacing:.16em;color:var(--muted)}.head-actions{display:flex;gap:7px}.icon{height:38px;min-width:39px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--key);color:var(--text);cursor:pointer}
+.screen{background:var(--screen);border:1px solid var(--line);border-radius:19px;padding:15px 17px;min-height:125px;display:flex;flex-direction:column;justify-content:flex-end;text-align:right;overflow:hidden}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em;margin-bottom:9px}.expr{color:var(--muted);font-size:14px;min-height:22px;overflow:auto;white-space:nowrap}.result{font-size:clamp(31px,8vw,44px);font-weight:700;letter-spacing:-1.5px;white-space:nowrap;overflow:auto}.result.err{font-size:21px;color:#dc5867}
+.nav{display:flex;gap:6px;overflow:auto;padding:12px 0 10px;scrollbar-width:none}.nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--key);color:var(--muted);border-radius:11px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer}.nav button.active{background:var(--accent);border-color:var(--accent);color:white}
+.pane{display:none}.pane.active{display:block}.toolbar{display:flex;justify-content:space-between;align-items:center;margin:2px 0 10px}.small{font-size:11px;color:var(--muted);font-weight:700}.pill{border:1px solid var(--line);background:var(--key);color:var(--accent);border-radius:9px;padding:7px 10px;font-size:11px;font-weight:850;cursor:pointer}
+.memory{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}.mem{border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:850;padding:7px 0;border-radius:8px;cursor:pointer}.mem:hover{background:var(--key)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.keys.sci{grid-template-columns:repeat(5,1fr);gap:7px}.key{height:55px;border:0;border-radius:14px;background:var(--key);color:var(--text);font-size:18px;font-weight:700;cursor:pointer;transition:.1s}.key:hover{background:var(--key2)}.key:active{transform:scale(.96)}.key.fn{font-size:13px;color:var(--accent)}.key.op{background:var(--soft);color:var(--accent);font-size:21px}.key.eq{background:var(--accent);color:white;font-size:24px}.key.zero{grid-column:span 2;text-align:left;padding-left:23px}
+.card{border:1px solid var(--line);background:var(--screen);border-radius:15px;padding:13px;margin:9px 0}.fieldrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{min-width:0;flex:1;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:13px;outline:none}.field:focus{border-color:var(--accent)}select.field{cursor:pointer}.action{border:0;background:var(--accent);color:white;border-radius:10px;padding:11px 14px;font-weight:800;cursor:pointer}.resultbox{margin-top:10px;padding:12px;border-radius:11px;background:var(--soft);color:var(--text);font-size:13px;line-height:1.6;overflow-wrap:anywhere}.hint{color:var(--muted);font-size:11px;line-height:1.5;margin:7px 1px}
+canvas{width:100%;height:255px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:10px;touch-action:pan-y}
+
+.matrix-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px;max-width:260px}
+.matrix-grid input{width:100%;min-width:0;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);padding:9px 4px;font:inherit;font-size:13px}
+textarea.field{font-family:inherit}
+
+.history{display:none;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.history.open{display:block}.history-head{display:flex;justify-content:space-between;font-size:13px;font-weight:850;margin-bottom:7px}.history-head button{border:0;background:none;color:var(--accent);font-weight:800;cursor:pointer}.history-row{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:12px;cursor:pointer}.history-row span:first-child{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history-row span:last-child{font-weight:850;white-space:nowrap}
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:10px}.footer button{border:0;background:none;color:var(--accent);font-weight:850;cursor:pointer}
+@media(max-width:600px){
+ body{min-height:100svh;padding:8px;display:flex;align-items:center;justify-content:center}
+ .app{width:100%;max-height:calc(100svh - 16px);padding:13px;border-radius:20px}
+ header{margin-bottom:10px}.screen{min-height:104px;padding:11px 13px}
+ .nav{padding:8px 0 7px;gap:5px}.nav button{padding:8px 9px;font-size:11px}
+ .toolbar{margin:1px 0 7px}.memory{margin-bottom:5px}
+ .key{height:47px;border-radius:11px}.keys,.keys.sci{gap:5px}
+ .lower{margin-top:8px}.footer{margin-top:9px}
+ canvas{height:190px}
+}
+@media(max-width:430px){
+ body{padding:5px}
+ .app{max-height:calc(100svh - 10px);padding:10px;border-radius:17px}
+ .screen{min-height:91px;padding:9px 11px}
+ .result{font-size:clamp(27px,7vw,36px)}
+ .key{height:43px;font-size:16px}.key.op,.key.eq{font-size:19px}
+ .keys,.keys.sci{gap:4px}.nav{padding:7px 0 6px}
+ .nav button{padding:7px 8px;font-size:10px}
+ .card{padding:9px;margin:7px 0}.field{padding:9px 10px}
+}
+@media(max-height:740px){
+ body{padding-top:5px;padding-bottom:5px}
+ .app{max-height:calc(100dvh - 10px);padding-top:12px;padding-bottom:12px}
+ header{margin-bottom:8px}.screen{min-height:90px;padding-top:9px;padding-bottom:9px}
+ .nav{padding-top:7px;padding-bottom:6px}
+ .key{height:43px}.memory{margin-bottom:5px}
+ .hint{margin-top:5px}
+}
+
+</style></head>
+<body><main class="app">
+<header><div class="brand">CALCULATOR PRO</div><div class="head-actions"><button class="icon" id="installApp" title="Install app" style="display:none">＋ Install</button><button class="icon" id="histBtn" title="History">◷</button><button class="icon" id="themeBtn" title="Theme">☾</button></div></header>
+<section class="screen"><div class="meta"><span id="modeLabel">STANDARD · DEG</span><span id="memLabel">MEM —</span></div><div class="expr" id="expr"> </div><div class="result" id="result">0</div></section>
+<nav class="nav">
+<button class="active" data-tab="calc">Calculator</button><button data-tab="graph">Graph</button><button data-tab="equation">Equation</button><button data-tab="matrix">Matrix</button><button data-tab="stats">Statistics</button><button data-tab="finance">Finance</button><button data-tab="datecalc">Date</button><button data-tab="convert">Converter</button><button data-tab="programmer">Programmer</button>
+</nav>
+<section class="pane active" id="calc">
+<div class="toolbar"><span class="small" id="calcMode">STANDARD MODE</span><div><button class="pill" id="modeBtn">Scientific</button> <button class="pill" id="angleBtn">DEG</button></div></div>
+<div class="memory"><button class="mem" data-m="mc">MC</button><button class="mem" data-m="mr">MR</button><button class="mem" data-m="mplus">M+</button><button class="mem" data-m="mminus">M−</button><button class="mem" data-m="ms">MS</button></div>
+<div class="keys" id="keys">
+<button class="key fn" data-a="clear">AC</button><button class="key fn" data-a="del">⌫</button><button class="key fn" data-v="%">%</button><button class="key op" data-v="/">÷</button>
+<button class="key" data-v="7">7</button><button class="key" data-v="8">8</button><button class="key" data-v="9">9</button><button class="key op" data-v="*">×</button>
+<button class="key" data-v="4">4</button><button class="key" data-v="5">5</button><button class="key" data-v="6">6</button><button class="key op" data-v="-">−</button>
+<button class="key" data-v="1">1</button><button class="key" data-v="2">2</button><button class="key" data-v="3">3</button><button class="key op" data-v="+">+</button>
+<button class="key zero" data-v="0">0</button><button class="key" data-v=".">.</button><button class="key eq" data-a="eq">=</button>
+</div><div class="hint">Tip: use your keyboard · Enter to calculate · Esc to clear · scientific functions support DEG/RAD.</div>
+</section>
+<section class="pane" id="graph">
+<div class="toolbar"><span class="small">FUNCTION PLOTTER</span><button class="pill" id="resetGraph">Reset view</button></div>
+<div class="fieldrow"><input class="field" id="graphFn" value="sin(x)" aria-label="Function"><button class="action" id="plotBtn">Plot graph</button></div>
+<div class="fieldrow" style="margin-top:8px"><input class="field" id="xMin" value="-10" aria-label="X minimum"><input class="field" id="xMax" value="10" aria-label="X maximum"></div>
+<canvas id="plot" width="900" height="440"></canvas><div class="hint">Use x as the variable. Examples: x^2, sin(x), cos(x), x^3-2*x. Trigonometric graph uses radians.</div>
+</section>
+<section class="pane" id="equation">
+<div class="toolbar"><span class="small">EQUATION SOLVER</span><span class="small">ax² + bx + c = 0</span></div>
+<div class="fieldrow"><input class="field" id="coefA" type="number" value="1" placeholder="a"><input class="field" id="coefB" type="number" value="-5" placeholder="b"><input class="field" id="coefC" type="number" value="6" placeholder="c"></div>
+<button class="action" id="solveEq" style="width:100%;margin-top:9px">Solve equation</button><div class="resultbox" id="eqResult">Enter coefficients a, b and c to solve a quadratic equation.</div>
+<div class="card"><b style="font-size:12px">Linear equation</b><div class="hint">Set a = 0 to solve bx + c = 0.</div></div>
+</section>
+
+<section class="pane" id="matrix">
+ <div class="toolbar"><span class="small">MATRIX CALCULATOR</span><span class="small">2×2 / 3×3</span></div>
+ <div class="fieldrow"><select class="field" id="matrixSize"><option value="2">2 × 2</option><option value="3">3 × 3</option></select><select class="field" id="matrixOp"><option value="det">Determinant</option><option value="inverse">Inverse</option><option value="transpose">Transpose</option><option value="add">A + B</option><option value="subtract">A − B</option><option value="multiply">A × B</option></select></div>
+ <div class="card"><b style="font-size:12px">Matrix A</b><div id="matrixA" class="matrix-grid"></div></div>
+ <div class="card" id="matrixBCard"><b style="font-size:12px">Matrix B</b><div id="matrixB" class="matrix-grid"></div></div>
+ <button class="action" id="matrixRun" style="width:100%">Calculate matrix</button><div class="resultbox" id="matrixResult">Enter matrix values and choose an operation.</div>
+</section>
+<section class="pane" id="stats">
+ <div class="toolbar"><span class="small">STATISTICS & DATA ANALYSIS</span><span class="small">Comma / space separated</span></div>
+ <textarea class="field" id="statsInput" rows="3" style="width:100%;resize:vertical" placeholder="12, 15, 18, 20, 25"></textarea>
+ <button class="action" id="statsRun" style="width:100%;margin-top:8px">Analyze data</button>
+ <div class="resultbox" id="statsResult">Enter a dataset to calculate statistical measures.</div>
+</section>
+<section class="pane" id="finance">
+ <div class="toolbar"><span class="small">LOAN & EMI CALCULATOR</span><span class="small">Monthly reducing balance</span></div>
+ <div class="fieldrow"><input class="field" id="loanAmount" type="number" value="500000" placeholder="Loan amount"><input class="field" id="loanRate" type="number" value="9" step=".01" placeholder="Annual interest %"></div>
+ <div class="fieldrow" style="margin-top:8px"><input class="field" id="loanYears" type="number" value="5" step=".5" placeholder="Years"><select class="field" id="loanFrequency"><option value="12">Monthly payments</option><option value="4">Quarterly payments</option><option value="1">Annual payments</option></select></div>
+ <button class="action" id="loanRun" style="width:100%;margin-top:9px">Calculate EMI</button><div class="resultbox" id="loanResult">Enter loan details to estimate payments.</div>
+</section>
+<section class="pane" id="datecalc">
+ <div class="toolbar"><span class="small">DATE CALCULATOR</span><span class="small">Date difference</span></div>
+ <div class="fieldrow"><label class="small" style="flex:1">Start date<input class="field" type="date" id="dateStart" style="width:100%"></label><label class="small" style="flex:1">End date<input class="field" type="date" id="dateEnd" style="width:100%"></label></div>
+ <button class="action" id="dateRun" style="width:100%;margin-top:9px">Calculate difference</button><div class="resultbox" id="dateResult">Select two dates to calculate the interval.</div>
+ <div class="card"><b style="font-size:12px">Add or subtract days</b><div class="fieldrow" style="margin-top:8px"><input class="field" type="date" id="dateBase"><input class="field" type="number" id="dateOffset" value="30" placeholder="Days"></div><button class="action" id="dateAdd" style="width:100%;margin-top:8px">Calculate new date</button><div class="hint" id="dateAddResult"></div></div>
+</section>
+
+<section class="pane" id="convert">
+<div class="toolbar"><span class="small">UNIT CONVERTER</span><select class="field" id="unitType" style="max-width:155px;flex:0 0 155px"><option value="length">Length</option><option value="mass">Mass</option><option value="temperature">Temperature</option><option value="area">Area</option><option value="volume">Volume</option><option value="speed">Speed</option><option value="time">Time</option><option value="data">Digital storage</option></select></div>
+<div class="fieldrow"><input class="field" id="fromValue" type="number" value="1"><select class="field" id="fromUnit"></select></div>
+<div style="text-align:center;color:var(--muted);padding:7px">↓ converts to ↓</div>
+<div class="fieldrow"><input class="field" id="toValue" readonly><select class="field" id="toUnit"></select></div>
+<div class="resultbox" id="convertResult">Choose units to convert.</div>
+</section>
+<section class="pane" id="programmer">
+<div class="toolbar"><span class="small">PROGRAMMER CALCULATOR</span><select class="field" id="baseSelect" style="max-width:130px;flex:0 0 130px"><option value="10">Decimal</option><option value="2">Binary</option><option value="8">Octal</option><option value="16">Hexadecimal</option></select></div>
+<input class="field" id="programInput" value="255" style="width:100%;font-size:18px">
+<div class="resultbox" id="baseResults"></div>
+<div class="fieldrow" style="margin-top:9px"><button class="action" data-bit="AND" style="flex:1">AND</button><button class="action" data-bit="OR" style="flex:1">OR</button><button class="action" data-bit="XOR" style="flex:1">XOR</button><button class="action" data-bit="NOT" style="flex:1">NOT</button></div>
+<div class="fieldrow" style="margin-top:8px"><input class="field" id="bitSecond" value="15" aria-label="Second operand"><button class="pill" id="bitCalc">Calculate bitwise</button></div><div class="resultbox" id="bitResult">Bitwise result appears here.</div>
+</section>
+<section class="history" id="history"><div class="history-head"><span>Recent calculations</span><button id="clearHist">Clear</button></div><div id="historyList"></div></section>
+<footer class="footer"><span>Calculator Pro · Works offline</span><button id="copyBtn">Copy result</button></footer>
+</main>
+<script>
+(()=>{const $=id=>document.getElementById(id);let expression='',memory=0,angle='DEG',scientific=false,history=[],lastAnswer=0;try{history=JSON.parse(localStorage.getItem('proCalcHistory')||'[]')}catch{}
+const fmt=n=>Number(n.toPrecision(12)).toString(),pretty=s=>s.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−');
+function tokenize(s){let t=[],i=0;while(i<s.length){let c=s[i];if(/\s/.test(c)){i++;continue}if(/[0-9.]/.test(c)){let st=i;while(i<s.length&&/[0-9.]/.test(s[i]))i++;let z=s.slice(st,i);if((z.match(/\./g)||[]).length>1)throw Error('Invalid number');t.push({k:'n',v:+z});continue}if(/[a-z]/i.test(c)){let st=i;while(i<s.length&&/[a-z]/i.test(s[i]))i++;let n=s.slice(st,i).toLowerCase();if(!['sin','cos','tan','asin','acos','atan','sqrt','log','ln','abs','pi','e','floor','ceil','round'].includes(n))throw Error('Unknown function: '+n);t.push({k:'f',v:n});continue}if('+-*/%^()'.includes(c)){t.push({k:c,v:c});i++;continue}throw Error('Invalid character')}return t}
+function evaluate(s){let t=tokenize(s),p=0;const peek=()=>t[p]?.k;function primary(){let z=t[p++];if(!z)throw Error('Incomplete expression');if(z.k==='n')return z.v;if(z.k==='+'||z.k==='-')return(z.k==='-'?-1:1)*primary();if(z.k==='('){let x=add();if(t[p++]?.k!==')')throw Error('Missing )');return x}if(z.k==='f'){if(z.v==='pi')return Math.PI;if(z.v==='e')return Math.E;let x=primary(),r=angle==='DEG'?Math.PI/180:1;switch(z.v){case'sin':return Math.sin(x*r);case'cos':return Math.cos(x*r);case'tan':return Math.tan(x*r);case'asin':return Math.asin(x)/r;case'acos':return Math.acos(x)/r;case'atan':return Math.atan(x)/r;case'sqrt':return Math.sqrt(x);case'log':return Math.log10(x);case'ln':return Math.log(x);case'abs':return Math.abs(x);case'floor':return Math.floor(x);case'ceil':return Math.ceil(x);case'round':return Math.round(x)}}throw Error('Unexpected token')}
+function power(){let x=primary();if(peek()==='^'){p++;x=Math.pow(x,power())}return x}function unary(){if(peek()==='+'){p++;return unary()}if(peek()==='-'){p++;return-unary()}return power()}function percent(){let x=unary();while(peek()==='%'){p++;x/=100}return x}function mul(){let x=percent();while(peek()==='*'||peek()==='/'||peek()==='%'){let op=t[p++].k,y=percent();x=op==='*'?x*y:op==='/'?x/y:x%y}return x}function add(){let x=mul();while(peek()==='+'||peek()==='-'){let op=t[p++].k,y=mul();x=op==='+'?x+y:x-y}return x}let v=add();if(p!==t.length)throw Error('Check expression');if(!Number.isFinite(v))throw Error('Math error');return Number(v.toPrecision(12))}
+function update(){ $('result').classList.remove('err');$('result').textContent=expression?pretty(expression):'0';$('expr').textContent=expression?pretty(expression):' ';$('modeLabel').textContent=(scientific?'SCIENTIFIC':'STANDARD')+' · '+angle;$('memLabel').textContent=memory?'MEM '+fmt(memory):'MEM —'}
+function add(v){if(['+','-','*','/','^'].includes(v)){if(!expression&&v!=='-')return;if(/[+\-*/^]$/.test(expression))expression=expression.slice(0,-1);expression+=v}else if(v==='%'){if(expression&&!/[+\-*/^]$/.test(expression))expression+='%'}else if(v==='.'){let part=expression.split(/[+\-*/^()%]/).pop();if(part.includes('.'))return;expression+=part?' .'.trim():'0.'}else expression+=v;update()}
+function solve(){try{if(!expression)return;let v=evaluate(expression);history.unshift({q:pretty(expression),a:fmt(v)});history=history.slice(0,50);localStorage.setItem('proCalcHistory',JSON.stringify(history));lastAnswer=v;$('expr').textContent=pretty(expression)+' =';expression=fmt(v);update();renderHistory()}catch(e){$('result').classList.add('err');$('result').textContent=e.message}}
+$('keys').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.v!==undefined)add(b.dataset.v);if(b.dataset.a==='clear'){expression='';update()}if(b.dataset.a==='del'){expression=expression.slice(0,-1);update()}if(b.dataset.a==='eq')solve()});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{let a=b.dataset.m;try{if(a==='mc')memory=0;if(a==='mr')add(fmt(memory));if(a==='ms')memory=expression?evaluate(expression):lastAnswer;if(a==='mplus')memory+=expression?evaluate(expression):lastAnswer;if(a==='mminus')memory-=expression?evaluate(expression):lastAnswer;update()}catch(e){$('result').textContent=e.message}});
+$('modeBtn').onclick=()=>{scientific=!scientific;$('calcMode').textContent=scientific?'SCIENTIFIC MODE':'STANDARD MODE';$('modeBtn').textContent=scientific?'Standard':'Scientific';$('keys').classList.toggle('sci',scientific);$('keys').querySelectorAll('[data-sci]').forEach(b=>b.remove());if(scientific){[['sin','sin'],['cos','cos'],['tan','tan'],['√','sqrt'],['log','log'],['ln','ln'],['π','pi'],['e','e'],['^','^'],['(','('],[')',')']].forEach(([label,val])=>{let b=document.createElement('button');b.className='key fn';b.textContent=label;b.dataset.sci=val;$('keys').prepend(b)})}update()};
+$('keys').addEventListener('click',e=>{let b=e.target.closest('[data-sci]');if(!b)return;let v=b.dataset.sci;if(v==='pi'||v==='e')add(v);else if(v==='('||v===')'||v==='^')add(v);else{expression=v+'('+expression+')';update()}});
+$('angleBtn').onclick=()=>{angle=angle==='DEG'?'RAD':'DEG';$('angleBtn').textContent=angle;update()};
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='graph')drawGraph()});
+$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');$('themeBtn').textContent=document.body.classList.contains('dark')?'☀':'☾';localStorage.setItem('proCalcTheme',document.body.classList.contains('dark')?'dark':'light')};if(localStorage.getItem('proCalcTheme')==='dark')$('themeBtn').click();
+$('histBtn').onclick=()=>$('history').classList.toggle('open');$('clearHist').onclick=()=>{history=[];localStorage.removeItem('proCalcHistory');renderHistory()};
+function renderHistory(){$('historyList').innerHTML=history.length?history.map((h,i)=>`<div class="history-row" data-h="${i}"><span>${h.q}</span><span>${h.a}</span></div>`).join(''):'<div class="hint">No calculations yet.</div>'}
+$('historyList').onclick=e=>{let r=e.target.closest('[data-h]');if(r){expression=history[+r.dataset.h].a;update()}};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('result').textContent);$('copyBtn').textContent='Copied!';setTimeout(()=>$('copyBtn').textContent='Copy result',1000)}catch{$('copyBtn').textContent='Copy unavailable'}};
+document.addEventListener('keydown',e=>{if(/^[0-9.]$/.test(e.key))add(e.key);else if(['+','-','*','/','%','(',')','^'].includes(e.key)){e.preventDefault();add(e.key)}else if(e.key==='Enter'||e.key==='='){e.preventDefault();solve()}else if(e.key==='Backspace'){expression=expression.slice(0,-1);update()}else if(e.key==='Escape'){expression='';update()}});
+/* Graph plotter */
+function drawGraph(){let c=$('plot'),ctx=c.getContext('2d'),w=c.width,h=c.height,x0=+$('xMin').value,x1=+$('xMax').value;if(!(x1>x0)){ctx.clearRect(0,0,w,h);return}let dark=document.body.classList.contains('dark'),fg=dark?'#9aa9c2':'#718096',gridc=dark?'#293750':'#e7ecf4';ctx.clearRect(0,0,w,h);let yMin=-5,yMax=5,X=x=>((x-x0)/(x1-x0))*w,Y=y=>h-((y-yMin)/(yMax-yMin))*h;ctx.strokeStyle=gridc;ctx.lineWidth=1;for(let i=0;i<=10;i++){let x=i*w/10,y=i*h/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.strokeStyle=fg;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),0);ctx.lineTo(X(0),h);ctx.moveTo(0,Y(0));ctx.lineTo(w,Y(0));ctx.stroke();ctx.fillStyle=fg;ctx.font='13px system-ui';ctx.fillText('0',X(0)+5,Y(0)-6);
+let fn=$('graphFn').value.replace(/\^/g,'**');ctx.strokeStyle=dark?'#9aa4ff':'#5868e8';ctx.lineWidth=3;ctx.beginPath();let started=false;for(let px=0;px<=w;px++){let x=x0+(px/w)*(x1-x0),y;try{y=Function('x','"use strict";return ('+fn+')')(x)}catch{started=false;continue}if(!Number.isFinite(y)||Math.abs(y)>100){started=false;continue}let py=Y(y);if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)}ctx.stroke()}
+$('plotBtn').onclick=drawGraph;$('resetGraph').onclick=()=>{$('xMin').value=-10;$('xMax').value=10;$('graphFn').value='sin(x)';drawGraph()};
+/* Quadratic equation */
+$('solveEq').onclick=()=>{let a=+$('coefA').value,b=+$('coefB').value,c=+$('coefC').value,out='';if(a===0){if(b===0)out=c===0?'Every value of x is a solution.':'No solution.';else out='x = '+fmt(-c/b)}else{let d=b*b-4*a*c;if(d>0){let x1=(-b+Math.sqrt(d))/(2*a),x2=(-b-Math.sqrt(d))/(2*a);out='Two real roots<br>x₁ = '+fmt(x1)+'<br>x₂ = '+fmt(x2)}else if(d===0)out='One repeated real root<br>x = '+fmt(-b/(2*a));else{let re=-b/(2*a),im=Math.sqrt(-d)/(2*a);out='Complex roots<br>x₁ = '+fmt(re)+' + '+fmt(im)+'i<br>x₂ = '+fmt(re)+' − '+fmt(im)+'i'}out+='<br>Discriminant Δ = '+fmt(d)}$('eqResult').innerHTML=out};
+
+/* Matrix tools */
+function buildMatrixInputs(){let n=+$('matrixSize').value;['matrixA','matrixB'].forEach(id=>{let box=$(id);box.innerHTML='';for(let i=0;i<n*n;i++){let input=document.createElement('input');input.type='number';input.step='any';input.value=id==='matrixA'?(i%(n+1)===0?'1':'0'):(i%(n+1)===0?'1':'0');input.dataset.index=i;box.appendChild(input)}});$('matrixBCard').style.display=['add','subtract','multiply'].includes($('matrixOp').value)?'block':'none'}
+function readMatrix(id,n){return [...$(id).querySelectorAll('input')].map(x=>Number(x.value)).reduce((rows,v,i)=>{if(!rows[Math.floor(i/n)])rows[Math.floor(i/n)]=[];rows[Math.floor(i/n)].push(v);return rows},[])}
+function det(m){if(m.length===1)return m[0][0];if(m.length===2)return m[0][0]*m[1][1]-m[0][1]*m[1][0];return m[0].reduce((sum,v,j)=>sum+(j%2?-1:1)*v*det(m.slice(1).map(row=>row.filter((_,k)=>k!==j))),0)}
+function transpose(m){return m[0].map((_,j)=>m.map(row=>row[j]))}
+function inverse(m){let n=m.length,d=det(m);if(Math.abs(d)<1e-12)throw Error('Matrix is singular; inverse does not exist.');if(n===2)return [[m[1][1]/d,-m[0][1]/d],[-m[1][0]/d,m[0][0]/d]];let cof=m.map((row,i)=>row.map((_,j)=>((i+j)%2?-1:1)*det(m.filter((_,r)=>r!==i).map(row=>row.filter((_,c)=>c!==j)))));return transpose(cof).map(row=>row.map(v=>v/d))}
+function matrixHTML(m){return '<div style="display:inline-grid;grid-template-columns:repeat('+m.length+',minmax(45px,auto));gap:7px">'+m.map(row=>row.map(v=>'<span style="padding:7px 10px;background:var(--panel);border-radius:7px;text-align:center">'+fmt(v)+'</span>').join('')).join('')+'</div>'}
+$('matrixSize').onchange=buildMatrixInputs;$('matrixOp').onchange=()=>{$('matrixBCard').style.display=['add','subtract','multiply'].includes($('matrixOp').value)?'block':'none'};
+$('matrixRun').onclick=()=>{try{let n=+$('matrixSize').value,A=readMatrix('matrixA',n),B=readMatrix('matrixB',n),op=$('matrixOp').value,res;if(op==='det')res='Determinant = '+fmt(det(A));else if(op==='inverse')res=matrixHTML(inverse(A));else if(op==='transpose')res=matrixHTML(transpose(A));else if(op==='add'||op==='subtract')res=matrixHTML(A.map((r,i)=>r.map((v,j)=>op==='add'?v+B[i][j]:v-B[i][j])));else res=matrixHTML(A.map((r,i)=>r.map((_,j)=>r.reduce((sum,v,k)=>sum+v*B[k][j],0))));$('matrixResult').innerHTML=res}catch(e){$('matrixResult').textContent=e.message}};
+buildMatrixInputs();
+/* Statistics */
+$('statsRun').onclick=()=>{let a=$('statsInput').value.trim().split(/[,\s;]+/).filter(Boolean).map(Number);if(!a.length||a.some(v=>!Number.isFinite(v))){$('statsResult').textContent='Please enter valid numbers separated by commas or spaces.';return}let sorted=[...a].sort((x,y)=>x-y),n=a.length,mean=a.reduce((x,y)=>x+y,0)/n,median=n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2,variance=a.reduce((s,x)=>s+(x-mean)**2,0)/n,sample=n>1?a.reduce((s,x)=>s+(x-mean)**2,0)/(n-1):0,counts=new Map();a.forEach(x=>counts.set(x,(counts.get(x)||0)+1));let maxFreq=Math.max(...counts.values()),modes=[...counts].filter(x=>x[1]===maxFreq).map(x=>x[0]);$('statsResult').innerHTML='Count: <b>'+n+'</b><br>Sum: <b>'+fmt(a.reduce((x,y)=>x+y,0))+'</b><br>Mean: <b>'+fmt(mean)+'</b><br>Median: <b>'+fmt(median)+'</b><br>Mode: <b>'+(maxFreq===1?'No repeated value':modes.join(', '))+'</b><br>Minimum / Maximum: <b>'+sorted[0]+' / '+sorted[n-1]+'</b><br>Range: <b>'+fmt(sorted[n-1]-sorted[0])+'</b><br>Population variance: <b>'+fmt(variance)+'</b><br>Population standard deviation: <b>'+fmt(Math.sqrt(variance))+'</b><br>Sample standard deviation: <b>'+fmt(Math.sqrt(sample))+'</b>'};
+/* Finance */
+$('loanRun').onclick=()=>{let P=+$('loanAmount').value,annual=+$('loanRate').value/100,years=+$('loanYears').value,f=+$('loanFrequency').value;if(!(P>0&&years>0&&annual>=0)){ $('loanResult').textContent='Enter a positive loan amount and term, and a non-negative interest rate.';return}let periods=Math.round(years*f),r=annual/f,payment= r===0?P/periods:P*r/(1-Math.pow(1+r,-periods)),total=payment*periods,interest=total-P;$('loanResult').innerHTML='Payment per period: <b>'+fmt(payment)+'</b><br>Number of payments: <b>'+periods+'</b><br>Total repayment: <b>'+fmt(total)+'</b><br>Total interest: <b>'+fmt(interest)+'</b><br><span class="hint">Estimate only; excludes fees, taxes and lender-specific rounding.</span>'};
+/* Date tools: use UTC date arithmetic to avoid DST shifts */
+function parseDate(v){if(!v)return null;let [y,m,d]=v.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
+$('dateRun').onclick=()=>{let a=parseDate($('dateStart').value),b=parseDate($('dateEnd').value);if(!a||!b){$('dateResult').textContent='Please select both dates.';return}let days=Math.round(Math.abs(b-a)/86400000),years=Math.floor(days/365),months=Math.floor((days-years*365)/30),rem=days-years*365-months*30;$('dateResult').innerHTML='Total difference: <b>'+days+' days</b><br>Approximate breakdown: <b>'+years+' years, '+months+' months, '+rem+' days</b><br>Weeks: <b>'+fmt(days/7)+'</b>'};
+$('dateAdd').onclick=()=>{let d=parseDate($('dateBase').value),n=+$('dateOffset').value;if(!d||!Number.isFinite(n)){$('dateAddResult').textContent='Select a date and enter a day offset.';return}d.setUTCDate(d.getUTCDate()+n);$('dateAddResult').textContent='New date: '+d.toISOString().slice(0,10)};
+
+/* Unit conversion */
+const units={length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254,yd:.9144},mass:{kg:1,g:.001,mg:.000001,lb:.45359237,oz:.028349523125,ton:1000},area:{'m²':1,'km²':1e6,'cm²':.0001,'ft²':.09290304,'acre':4046.8564224,'hectare':10000},volume:{L:1,mL:.001,'m³':1000,gal:3.785411784,cup:.2365882365,'ft³':28.316846592},speed:{'m/s':1,'km/h':1/3.6,mph:.44704,knot:.514444},time:{sec:1,min:60,hour:3600,day:86400},data:{B:1,KB:1024,MB:1048576,GB:1073741824,TB:1099511627776},temperature:{'°C':1,'°F':1,'K':1}};
+function fillUnits(){let type=$('unitType').value,opts=Object.keys(units[type]);$('fromUnit').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');$('toUnit').innerHTML=opts.map((x,i)=>`<option ${i===1?'selected':''}>${x}</option>`).join('');convert()}
+function convert(){let type=$('unitType').value,n=+$('fromValue').value,from=$('fromUnit').value,to=$('toUnit').value;if(!from||!to)return;let base=n;if(type==='temperature'){if(from==='°F')base=(n-32)*5/9;else if(from==='K')base=n-273.15;let val=base;if(to==='°F')val=base*9/5+32;else if(to==='K')val=base+273.15;$('toValue').value=fmt(val);$('convertResult').textContent=fmt(n)+' '+from+' = '+fmt(val)+' '+to;return}base=n*units[type][from];let val=base/units[type][to];$('toValue').value=fmt(val);$('convertResult').textContent=fmt(n)+' '+from+' = '+fmt(val)+' '+to}
+$('unitType').onchange=fillUnits;$('fromValue').oninput=convert;$('fromUnit').onchange=convert;$('toUnit').onchange=convert;fillUnits();
+/* Programmer */
+function updateBases(){let n=Number($('programInput').value);if(!Number.isSafeInteger(n)){ $('baseResults').textContent='Enter a safe integer.';return} $('baseResults').innerHTML='Binary: '+(n>>>0).toString(2)+'<br>Octal: '+(n>>>0).toString(8)+'<br>Decimal: '+n+'<br>Hexadecimal: '+(n>>>0).toString(16).toUpperCase()}
+$('programInput').oninput=updateBases;$('baseSelect').onchange=()=>{let base=+$('baseSelect').value,n=parseInt($('programInput').value||'0',base);if(Number.isFinite(n))$('programInput').value=n;updateBases()};let bitOp='AND';document.querySelectorAll('[data-bit]').forEach(b=>b.onclick=()=>{bitOp=b.dataset.bit;document.querySelectorAll('[data-bit]').forEach(x=>x.style.opacity=x===b?'1':'.7')});$('bitCalc').onclick=()=>{let a=parseInt($('programInput').value||'0'),b=parseInt($('bitSecond').value||'0'),r=bitOp==='AND'?(a&b):bitOp==='OR'?(a|b):bitOp==='XOR'?(a^b):~a;$('bitResult').textContent=bitOp+' result: '+r+' · Binary: '+(r>>>0).toString(2)+' · Hex: '+(r>>>0).toString(16).toUpperCase()};updateBases();renderHistory();update();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA registration failed:', err));
+  });
+}
+</script>
+
+<script>
+(() => {
+  let installPrompt = null;
+  const installButton = document.getElementById('installApp');
+  if (!installButton) return;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.style.display = 'inline-flex';
+  });
+  installButton.addEventListener('click', async () => {
+    if (!installPrompt) {
+      alert('Open this site in Chrome over HTTPS, then choose Menu → Install app or Add to Home screen.');
+      return;
+    }
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.style.display = 'none';
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    installButton.style.display = 'none';
+  });
+})();
+</script>
+
+</body></html>
